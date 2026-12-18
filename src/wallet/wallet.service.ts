@@ -106,7 +106,7 @@ export class WalletService {
         const tx = await this.prisma.$transaction(async (prismaTx) => {
             const accounts = await prismaTx.$queryRaw<Array<{ id: number }>>`
         SELECT id FROM accounts WHERE id = ${input.accountId} FOR UPDATE
-      `;
+                `;
             if (accounts.length === 0) {
                 throw new NotFoundException(`Account ${input.accountId} not found`);
             }

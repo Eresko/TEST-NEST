@@ -78,6 +78,8 @@ export function computeAccountSummary(acc: AccountWithTx): AccountModel {
 export function computeMonthlyStats(
     accounts: AccountWithTx[],
 ): MonthlyStatModel[] {
+
+
     const userAccountIds = new Set(accounts.map((a) => a.id));
     const seenTxIds = new Set<number>();
     const statsMap = new Map<

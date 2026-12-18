@@ -32,7 +32,7 @@ Fixed by adding a new migration with `setval(pg_get_serial_sequence(...), MAX(id
 
 ## Balance and available
 
-Chosen: _not decided yet_
+Chosen: Derived dynamically from transactions (`COMPLETED` for `balance`; `COMPLETED` minus unresolved outgoing `HELD` for `available`).
 
 Only COMPLETED transactions are factored into the balance (+ for incoming, - for outgoing);
 FAILED transactions and HELD transactions do not affect the balance.
@@ -43,7 +43,7 @@ with a status of `COMPLETED` or `FAILED`.
 
 ## Monthly stats
 
-Chosen: _not decided yet_
+Chosen: Grouped by `(month, currency)` in UTC, excluding internal transfers and net of refunds.
 
 Months are determined strictly in UTC (createdAt.toISOString().slice(0, 7)),
 so tx 11 (2026-01-31 23:30:00-05) falls into 2026-02.
@@ -57,7 +57,7 @@ decrease expenses, while subsequent charges (tx 53) increase expenses.
 
 ## Mutations and concurrency
 
-Chosen: _not decided yet_
+Chosen: Database transactions (`prisma.$transaction`) with row-level `SELECT ... FOR UPDATE` locks ordered by `account.id`.
 
 When running 2 replicas (app-1, app-2) behind Nginx—using round-robin rather
 than sticky sessions—in-memory process locks do not prevent race conditions.
@@ -70,7 +70,7 @@ which the `available` balance is recalculated and a transaction record is create
 
 ## Nested data in GraphQL
 
-Chosen: _not decided yet_
+Chosen: Eager loading of the user aggregate in a single `prisma.user.findFirst` query with in-memory TypeScript aggregation.
 
 The entire user aggregate (user -> accounts -> incoming/outgoing + children) is loaded 
 in a single `prisma.user.findFirst` query using `include`, while `balance`, `available`,
@@ -83,7 +83,7 @@ a single query is simpler and faster than a series of round-trip requests to the
 
 ## Database initialization
 
-Chosen: _not decided yet_
+Chosen: Running `npx prisma migrate deploy` on container startup before starting the Node process.
 
 Migrations are triggered by the command `npx prisma migrate deploy && node dist/main`
 when the `app` container starts.
@@ -99,7 +99,7 @@ it would cause the entire service to stop.
 
 ## Dockerfile
 
-Chosen: _not decided yet_
+Chosen: Single-stage `node:alpine` image with cached dependency layers and pre-compiled `dist/`.
 
 A single-stage image based on `node:alpine` is used, with `openssl`
 (required by the Prisma engine on Alpine) and `make` installed. 
@@ -109,7 +109,7 @@ and the code is pre-compiled into `dist/`.
 
 ## Template conventions
 
-Chosen: _not decided yet_
+Chosen: Monolithic NestJS setup on port 3917 with committed Prisma client and DB-level locking, overriding default skill presets.
 
 I kept the default port 3917, placed all tests strictly within the `tests/` 
 directory, and included the generated client—located at `src/generated/prisma` 
@@ -125,7 +125,8 @@ with database transactions using `FOR UPDATE` (since local memory is not shared 
 
 ## What I delegated
 
-Chosen: _not decided yet_
+Chosen: Architectural solutions, rules for handling edge cases, and the design of parallel execution mechanisms; generation of boilerplate code, and SQL migrations for bug fixes
 
-<!-- OWNER: what you wrote or decided yourself, what you delegated to a
-tool, and how you checked the result -->
+
+Developing a locking strategy that uses `SELECT ... FOR UPDATE` and orders account IDs to prevent deadlocks when working with two replicas, while accounting for month boundaries in UTC, excluding internal transfers, and handling the offsetting of refunds;
+
